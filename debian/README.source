@@ -1,0 +1,25 @@
+Building the Debian Package
+===========================
+
+wcutils - WeChat Utilities Collection
+
+To build the Debian package:
+
+1. Install build dependencies:
+   sudo apt-get install debhelper python3 python3-bs4
+
+2. Build the package:
+   dpkg-buildpackage -us -uc -b
+
+3. Install the generated .deb file:
+   sudo dpkg -i ../wcutils_*.deb
+
+For development with symlinks (without building a package):
+   sudo make install-symlinks
+
+Current utilities:
+  - chat2json: WeChat HTML to JSON converter
+
+Author: Lenik (谢继雷) <lenik@bodz.net>
+License: GPL-3+
+Year: 2026

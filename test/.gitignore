@@ -1,0 +1,10 @@
+# Test outputs
+sample.json
+*.json
+
+# Temporary files
+*.tmp
+*.bak
+
+sample.html
+/sample_files

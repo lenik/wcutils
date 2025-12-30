@@ -1,0 +1,160 @@
+#!/usr/bin/env python3
+"""Convert WeChat HTML export to JSON format."""
+
+import argparse
+import json
+import re
+import sys
+from bs4 import BeautifulSoup
+from html import unescape
+
+VERSION = "1.0.0"
+
+
+def html_to_text(html_content, replace_char=None):
+    """Convert HTML to plain text."""
+    soup = BeautifulSoup(html_content, 'html.parser')
+    text = soup.get_text()
+    
+    if replace_char is not None:
+        # Replace malformed characters
+        text = ''.join(replace_char if ord(c) > 0xFFFF else c for c in text)
+    
+    return text.strip()
+
+
+def parse_html_to_json(html_file, options):
+    """Parse HTML file and extract message data."""
+    with open(html_file, 'rb') as f:
+        content = f.read()
+    
+    soup = BeautifulSoup(content, 'html.parser')
+    messages = []
+    
+    exclude_pattern = None
+    if options.exclude:
+        exclude_pattern = re.compile(options.exclude)
+    
+    for msg_div in soup.select('div.msg'):
+        obj = {}
+        
+        # msgid attribute
+        msgid = msg_div.get('msgid')
+        if msgid:
+            obj['msgid'] = msgid
+        
+        # msgtype attribute
+        msgtype = msg_div.get('msgtype')
+        if msgtype:
+            obj['msgtype'] = msgtype
+        
+        # name: text in span.dspname
+        dspname = msg_div.select_one('span.dspname')
+        if dspname:
+            name = dspname.get_text(strip=True)
+            if name:
+                obj['name'] = name
+        
+        # timestamp: text in div.nt-box without .dspname
+        nt_box = msg_div.select_one('div.nt-box')
+        if nt_box:
+            # Get full text and remove dspname text
+            full_text = nt_box.get_text()
+            dspname_in_box = nt_box.select_one('span.dspname')
+            if dspname_in_box:
+                dspname_text = dspname_in_box.get_text()
+                timestamp = full_text.replace(dspname_text, '').strip()
+            else:
+                timestamp = full_text.strip()
+            if timestamp:
+                obj['timestamp'] = timestamp
+        
+        # html: html in span.msg-text
+        msg_text = msg_div.select_one('span.msg-text')
+        has_text_content = False
+        if msg_text:
+            html_content = ''.join(str(c) for c in msg_text.children)
+            if html_content.strip():
+                has_text_content = True
+                # Check length filter
+                if options.longer_than and len(html_content) <= options.longer_than:
+                    continue
+                
+                # Check exclude pattern
+                if exclude_pattern and exclude_pattern.search(html_content):
+                    if options.verbose:
+                        print(f"Excluding message {msgid}: matches pattern", file=sys.stderr)
+                    continue
+                
+                # Convert to text if requested
+                if options.text:
+                    text_content = html_to_text(html_content, options.replace_char)
+                    obj['text'] = text_content
+                else:
+                    obj['html'] = html_content
+        
+        # Skip if text-only mode and no text content
+        if options.text_only and not has_text_content:
+            if options.verbose:
+                print(f"Excluding message {msgid}: no text content", file=sys.stderr)
+            continue
+        
+        # image: attribute src in (div.content-box img)
+        content_box = msg_div.select_one('div.content-box')
+        if content_box:
+            img = content_box.select_one('img')
+            if img and img.get('src'):
+                obj['image'] = img.get('src')
+        
+        if obj:
+            messages.append(obj)
+    
+    return messages
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description='Convert WeChat HTML export to JSON format',
+        formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    
+    parser.add_argument('html_file', help='WeChat HTML export file')
+    parser.add_argument('-t', '--text', action='store_true',
+                        help='decode html as plain text, replace html field by text in json')
+    parser.add_argument('-T', '--text-only', action='store_true',
+                        help='exclude msg without text')
+    parser.add_argument('-l', '--longer-than', type=int, metavar='NUMCHAR',
+                        help='ignore msg html shorter than or equal to NUMCHAR characters')
+    parser.add_argument('--replace', dest='replace_char', metavar='CHAR',
+                        help='replacement character for malformed characters')
+    parser.add_argument('-e', '--exclude', metavar='REGEX',
+                        help='ignore msg html matching REGEX')
+    parser.add_argument('-q', '--quiet', action='store_true',
+                        help='be more quiet')
+    parser.add_argument('-v', '--verbose', action='store_true',
+                        help='be more verbose')
+    parser.add_argument('--version', action='version', version=f'%(prog)s {VERSION}')
+    
+    args = parser.parse_args()
+    
+    # Set stdout encoding to UTF-8
+    import io
+    sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
+    
+    if args.verbose:
+        print(f"Processing {args.html_file}...", file=sys.stderr)
+    
+    messages = parse_html_to_json(args.html_file, args)
+    
+    if args.verbose:
+        print(f"Found {len(messages)} messages", file=sys.stderr)
+    
+    # Output as JSON array
+    if not args.quiet:
+        print(json.dumps(messages, ensure_ascii=False, indent=2))
+    else:
+        print(json.dumps(messages, ensure_ascii=False))
+
+
+if __name__ == '__main__':
+    main()

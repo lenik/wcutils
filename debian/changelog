@@ -1,0 +1,6 @@
+wcutils (1.0.0) unstable; urgency=medium
+
+  * Initial release.
+  * Includes chat2json utility for WeChat HTML to JSON conversion.
+
+ -- Lenik (谢继雷) <lenik@bodz.net>  Tue, 31 Dec 2025 01:10:00 +0800

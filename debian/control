@@ -1,0 +1,23 @@
+Source: wcutils
+Section: utils
+Priority: optional
+Maintainer: Lenik (谢继雷) <lenik@bodz.net>
+Build-Depends: debhelper-compat (= 13), python3
+Standards-Version: 4.6.0
+Homepage: https://github.com/lenik/wcutils
+Rules-Requires-Root: no
+
+Package: wcutils
+Architecture: all
+Depends: ${misc:Depends}, python3, python3-bs4
+Description: WeChat utilities collection
+ A collection of utilities for working with WeChat data and exports.
+ .
+ Currently includes:
+  - chat2json: Convert WeChat HTML chat exports to JSON Lines format
+ .
+ Features:
+  - Properly handles UTF-8 encoding for Chinese characters
+  - Extracts message metadata: ID, type, sender name, timestamp
+  - Preserves HTML content and image references
+  - JSON Lines output format for easy processing

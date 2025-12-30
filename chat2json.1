@@ -1,0 +1,66 @@
+.TH CHAT2JSON 1 "December 2025" "chat2json 1.0" "User Commands"
+.SH NAME
+chat2json \- convert WeChat HTML export to JSON format
+.SH SYNOPSIS
+.B chat2json
+.I html_file
+.SH DESCRIPTION
+.B chat2json
+parses WeChat HTML chat export files and converts them to JSON Lines format,
+with one message object per line.
+.PP
+Each message object contains the following fields (when present):
+.TP
+.B msgid
+Message ID attribute from the HTML
+.TP
+.B msgtype
+Message type attribute (1=text, 3=image, etc.)
+.TP
+.B name
+Display name of the message sender
+.TP
+.B timestamp
+Message timestamp in format "YYYY-MM-DD HH:MM:SS"
+.TP
+.B html
+HTML content of the message text
+.TP
+.B image
+Image source path (for image messages)
+.SH OPTIONS
+.TP
+.I html_file
+Path to the WeChat HTML export file to convert
+.SH OUTPUT
+The program outputs JSON Lines format to stdout, with one JSON object per line.
+All output is UTF-8 encoded to properly display Chinese characters.
+.SH EXAMPLES
+.TP
+Convert a WeChat HTML export to JSON:
+.B chat2json
+chat.html > output.json
+.TP
+Count messages in a chat:
+.B chat2json
+chat.html | wc -l
+.TP
+Extract only text messages:
+.B chat2json
+chat.html | jq 'select(.msgtype=="1")'
+.SH EXIT STATUS
+.TP
+.B 0
+Success
+.TP
+.B 1
+Missing or invalid arguments
+.SH DEPENDENCIES
+Requires Python 3 with the following packages:
+.IP \(bu 2
+beautifulsoup4
+.SH AUTHOR
+Written for WeChat chat export processing.
+.SH SEE ALSO
+.BR jq (1),
+.BR python3 (1)
