@@ -49,7 +49,6 @@ debian/tmp/
 
 # Test outputs
 test/sample.json
-*.json
 
 # Temporary files
 *.tmp
